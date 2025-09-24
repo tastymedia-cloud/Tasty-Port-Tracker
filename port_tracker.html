@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Port Status Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .reset-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: #c0392b;
+            transform: translateY(-1px);
+        }
+
+        .ports-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .port-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            border-left: 5px solid #6c757d;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .port-card.in-use {
+            border-left-color: #e74c3c;
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+        }
+
+        .port-card.available {
+            border-left-color: #27ae60;
+            background: linear-gradient(135deg, #a8e6cf, #88d8a3);
+        }
+
+        .port-card.reset-mode {
+            border: 3px dashed #e74c3c;
+            background: #ffe6e6;
+        }
+
+        .port-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .port-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .port-status {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            padding: 8px 12px;
+            border-radius: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status-available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-in-use {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .user-info {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 8px;
+        }
+
+        .port-button {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-assign {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-assign:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-done {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-done:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+        }
+
+        .user-select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            margin-bottom: 15px;
+            background: white;
+        }
+
+        .pin-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.2em;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .log-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .log-title {
+            font-size: 1.8em;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .log-table th {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .log-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .log-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .log-table tr:hover {
+            background: #e3f2fd;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            min-width: 350px;
+        }
+
+        .modal-header {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-confirm {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-cancel {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .error-message {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .reset-instructions {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .reset-mode-active .ports-grid {
+            background: rgba(231, 76, 60, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="reset-btn" onclick="startResetMode()">Admin Reset</button>
+            <h1>Port Status Tracker</h1>
+            <p>Monitor and manage port usage across your team</p>
+        </div>
+
+        <div id="resetInstructions" class="reset-instructions" style="display: none;">
+            Click on any port you want to reset. Click "Exit Reset Mode" when done.
+        </div>
+
+        <div class="ports-grid" id="portsGrid">
+            <!-- Ports will be generated here -->
+        </div>
+
+        <div class="log-section">
+            <h2 class="log-title">Usage Log</h2>
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Port</th>
+                        <th>User</th>
+                        <th>Duration</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="logTableBody">
+                    <!-- Log entries will be added here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Assign Modal -->
+    <div id="assignModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Assign Port</div>
+            <select id="userSelect" class="user-select">
+                <option value="">Select a user...</option>
+            </select>
+            <div class="modal-buttons">
+                <button class="modal-btn btn-confirm" onclick="confirmAssignment()">Assign</button>
+                <button class="modal-btn btn-cancel" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIN Modal -->
+    <div id="pinModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Enter Your PIN</div>
+            <input type="password" id="pinInput" class="pin-input" placeholder="Enter 4-digit PIN" maxlength="4">
+            <div id="pinError" class="error-message" style="display: none;">Incorrect PIN. Please try again.</div>
+            <div class="modal-buttons">
+                <button class="modal-btn btn-confirm" onclick="verifyPin()">Submit</button>
+                <button class="modal-btn btn-cancel" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin PIN Modal -->
+    <div id="adminPinModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Admin Authentication</div>
+            <input type="password" id="adminPinInput" class="pin-input" placeholder="Enter admin PIN" maxlength="4">
+            <div id="adminPinError" class="error-message" style="display: none;">Incorrect admin PIN. Access denied.</div>
+            <div class="modal-buttons">
+                <button class="modal-btn btn-confirm" onclick="verifyAdminPin()">Authenticate</button>
+                <button class="modal-btn btn-cancel" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Confirm Modal -->
+    <div id="resetConfirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Confirm Reset</div>
+            <p>Are you sure you want to reset Port <span id="resetPortNumber"></span>?</p>
+            <p><strong>User:</strong> <span id="resetUserName"></span></p>
+            <div class="modal-buttons">
+                <button class="modal-btn btn-confirm" onclick="confirmReset()">Reset Port</button>
+                <button class="modal-btn btn-cancel" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Actual ports in ascending order
+        const ports = [10012, 10342, 10362, 11070, 11276, 12324, 15846, 19689, 20039, 20563];
+        
+        // User names with teams
+        const users = [
+            'IG1 - Kim', 'IG1 - Mia', 'IG1 - Josh', 'IG1 - Arman', 'IG1 - Trixia', 
+            'IG1 - Vincent', 'IG1 - Canon', 'IG1 - Shiela', 'IG2 - Rocky', 'IG2 - Ruselle', 
+            'IG2 - Ruby Jean', 'IG2 - Girlie', 'IG2 - Francis', 'IG2 - Clarisse', 
+            'IG2 - Aileen', 'IG BABE - Jobe', 'IG BABE - Evet', 'IG BABE - Kurtney', 'IG BABE - Amor'
+        ];
+        
+        // Auto-generated PINs for each user (4-digit)
+        const userPins = {
+            'IG1 - Kim': '7284', 'IG1 - Mia': '9163', 'IG1 - Josh': '5047', 'IG1 - Arman': '8329',
+            'IG1 - Trixia': '4815', 'IG1 - Vincent': '6792', 'IG1 - Canon': '3456', 'IG1 - Shiela': '9018',
+            'IG2 - Rocky': '2847', 'IG2 - Ruselle': '7539', 'IG2 - Ruby Jean': '1624', 'IG2 - Girlie': '8906',
+            'IG2 - Francis': '4273', 'IG2 - Clarisse': '5681', 'IG2 - Aileen': '9345', 'IG BABE - Jobe': '7192',
+            'IG BABE - Evet': '3758', 'IG BABE - Kurtney': '6024', 'IG BABE - Amor': '8417'
+        };
+        
+        // Admin PIN (you are the only one who knows this)
+        const adminPin = '1234';
+        
+        // Port states and tracking variables
+        let portStates = {};
+        let currentPort = null;
+        let currentAction = null;
+        let usageLog = [];
+        let resetMode = false;
+        let resetTargetPort = null;
+
+        // Initialize ports
+        function initializePorts() {
+            ports.forEach(port => {
+                portStates[port] = {
+                    inUse: false,
+                    user: null,
+                    startTime: null
+                };
+            });
+        }
+
+        // Generate port cards
+        function generatePortCards() {
+            const grid = document.getElementById('portsGrid');
+            grid.innerHTML = '';
+            
+            ports.forEach(port => {
+                const state = portStates[port];
+                const card = document.createElement('div');
+                card.className = `port-card ${state.inUse ? 'in-use' : 'available'}${resetMode ? ' reset-mode' : ''}`;
+                
+                const clickHandler = resetMode ? `resetPort(${port})` : 
+                    (state.inUse ? `markDone(${port})` : `assignPort(${port})`);
+                
+                card.innerHTML = `
+                    <div class="port-number">Port ${port}</div>
+                    <div class="port-status ${state.inUse ? 'status-in-use' : 'status-available'}">
+                        ${state.inUse ? 'In Use' : 'Available'}
+                    </div>
+                    ${state.inUse ? `
+                        <div class="user-info">
+                            <strong>User:</strong> ${state.user}<br>
+                            <strong>Started:</strong> ${formatTime(state.startTime)}
+                        </div>
+                    ` : ''}
+                    ${!resetMode ? `
+                        <button class="port-button ${state.inUse ? 'btn-done' : 'btn-assign'}" 
+                                onclick="${clickHandler}">
+                            ${state.inUse ? 'Mark as Done' : 'Assign Port'}
+                        </button>
+                    ` : ''}
+                `;
+                
+                if (resetMode) {
+                    card.onclick = () => resetPort(port);
+                }
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Populate user select
+        function populateUserSelect() {
+            const select = document.getElementById('userSelect');
+            select.innerHTML = '<option value="">Select a user...</option>';
+            users.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user;
+                option.textContent = user;
+                select.appendChild(option);
+            });
+        }
+
+        // Start reset mode
+        function startResetMode() {
+            document.getElementById('adminPinModal').style.display = 'block';
+        }
+
+        // Verify admin PIN
+        function verifyAdminPin() {
+            const enteredPin = document.getElementById('adminPinInput').value;
+            const errorDiv = document.getElementById('adminPinError');
+            
+            if (enteredPin === adminPin) {
+                resetMode = true;
+                document.getElementById('resetInstructions').style.display = 'block';
+                document.querySelector('.reset-btn').textContent = 'Exit Reset Mode';
+                document.querySelector('.reset-btn').onclick = exitResetMode;
+                document.body.classList.add('reset-mode-active');
+                generatePortCards();
+                closeModal();
+            } else {
+                errorDiv.style.display = 'block';
+                document.getElementById('adminPinInput').value = '';
+            }
+        }
+
+        // Exit reset mode
+        function exitResetMode() {
+            resetMode = false;
+            document.getElementById('resetInstructions').style.display = 'none';
+            document.querySelector('.reset-btn').textContent = 'Admin Reset';
+            document.querySelector('.reset-btn').onclick = startResetMode;
+            document.body.classList.remove('reset-mode-active');
+            generatePortCards();
+        }
+
+        // Reset port
+        function resetPort(port) {
+            if (!resetMode) return;
+            
+            const state = portStates[port];
+            if (!state.inUse) {
+                alert('Port is already available.');
+                return;
+            }
+            
+            resetTargetPort = port;
+            document.getElementById('resetPortNumber').textContent = port;
+            document.getElementById('resetUserName').textContent = state.user;
+            document.getElementById('resetConfirmModal').style.display = 'block';
+        }
+
+        // Confirm reset
+        function confirmReset() {
+            const now = new Date();
+            const state = portStates[resetTargetPort];
+            
+            addLogEntry(now, resetTargetPort, 'Admin', 'Reset by Admin');
+            
+            portStates[resetTargetPort] = {
+                inUse: false,
+                user: null,
+                startTime: null
+            };
+            
+            generatePortCards();
+            closeModal();
+        }
+
+        // Assign port
+        function assignPort(port) {
+            if (resetMode) return;
+            currentPort = port;
+            currentAction = 'assign';
+            document.getElementById('assignModal').style.display = 'block';
+        }
+
+        // Confirm assignment
+        function confirmAssignment() {
+            const user = document.getElementById('userSelect').value;
+            if (!user) {
+                alert('Please select a user');
+                return;
+            }
+            
+            const now = new Date();
+            portStates[currentPort] = {
+                inUse: true,
+                user: user,
+                startTime: now
+            };
+            
+            addLogEntry(now, currentPort, user, 'Assigned');
+            generatePortCards();
+            closeModal();
+        }
+
+        // Mark as done (requires PIN verification)
+        function markDone(port) {
+            if (resetMode) return;
+            currentPort = port;
+            currentAction = 'done';
+            document.getElementById('pinModal').style.display = 'block';
+            document.getElementById('pinInput').focus();
+        }
+
+        // Verify PIN
+        function verifyPin() {
+            const enteredPin = document.getElementById('pinInput').value;
+            const state = portStates[currentPort];
+            const correctPin = userPins[state.user];
+            const errorDiv = document.getElementById('pinError');
+            
+            if (enteredPin === correctPin) {
+                const now = new Date();
+                const duration = calculateDuration(state.startTime, now);
+                
+                addLogEntry(now, currentPort, state.user, 'Completed', duration);
+                
+                portStates[currentPort] = {
+                    inUse: false,
+                    user: null,
+                    startTime: null
+                };
+                
+                generatePortCards();
+                closeModal();
+            } else {
+                errorDiv.style.display = 'block';
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinInput').focus();
+            }
+        }
+
+        // Close modal
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+            });
+            
+            // Clear inputs and errors
+            document.getElementById('userSelect').value = '';
+            document.getElementById('pinInput').value = '';
+            document.getElementById('adminPinInput').value = '';
+            document.querySelectorAll('.error-message').forEach(error => {
+                error.style.display = 'none';
+            });
+            
+            currentPort = null;
+            currentAction = null;
+            resetTargetPort = null;
+        }
+
+        // Calculate duration
+        function calculateDuration(start, end) {
+            const diff = end - start;
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            if (hours > 0) {
+                return `${hours}h ${minutes}m ${seconds}s`;
+            } else if (minutes > 0) {
+                return `${minutes}m ${seconds}s`;
+            } else {
+                return `${seconds}s`;
+            }
+        }
+
+        // Format time
+        function formatTime(date) {
+            return date.toLocaleString();
+        }
+
+        // Add log entry
+        function addLogEntry(date, port, user, action, duration = '-') {
+            usageLog.unshift({
+                date: date.toLocaleDateString(),
+                time: date.toLocaleTimeString(),
+                port: port,
+                user: user,
+                duration: duration,
+                action: action
+            });
+            updateLogTable();
+        }
+
+        // Update log table
+        function updateLogTable() {
+            const tbody = document.getElementById('logTableBody');
+            tbody.innerHTML = '';
+            
+            usageLog.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${entry.date}</td>
+                    <td>${entry.time}</td>
+                    <td>Port ${entry.port}</td>
+                    <td>${entry.user}</td>
+                    <td>${entry.duration}</td>
+                    <td>${entry.action}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Allow Enter key on PIN inputs
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                if (document.getElementById('pinModal').style.display === 'block') {
+                    verifyPin();
+                } else if (document.getElementById('adminPinModal').style.display === 'block') {
+                    verifyAdminPin();
+                }
+            }
+        });
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                closeModal();
+            }
+        }
+
+        // Initialize the application
+        initializePorts();
+        populateUserSelect();
+        generatePortCards();
+        updateLogTable();
+
+
+    </script>
+</body>
+</html>
